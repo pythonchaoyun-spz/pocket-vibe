@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Pocket Vibe — v1.0.0</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --text: #16181d;
+    --muted: #5b6472;
+    --border: #d5dbe4;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: #e8eefc;
+    --pass: #15803d;
+    --pass-bg: #dcfce7;
+    --fail: #b91c1c;
+    --fail-bg: #fee2e2;
+    --notrun: #b45309;
+    --notrun-bg: #fef3c7;
+    --unknown: #475569;
+    --unknown-bg: #e2e8f0;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #222630;
+      --text: #eef0f4;
+      --muted: #9aa3b2;
+      --border: #2f3542;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #172554;
+      --pass: #4ade80;
+      --pass-bg: #14532d;
+      --fail: #f87171;
+      --fail-bg: #450a0a;
+      --notrun: #fbbf24;
+      --notrun-bg: #451a03;
+      --unknown: #cbd5e1;
+      --unknown-bg: #334155;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px 14px 72px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .version-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  nav.tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 8px;
+    z-index: 10;
+    margin-bottom: 14px;
+  }
+  nav.tabs button {
+    min-height: 44px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 4px;
+  }
+  nav.tabs button[aria-selected="true"] {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    nav.tabs button[aria-selected="true"] {
+      color: #0b1120;
+    }
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .card p.hint {
+    margin: 0 0 10px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .segmented button {
+    min-height: 46px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .segmented button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    margin: 10px 0 4px;
+  }
+  label .sub {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  textarea, input[type="text"] {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    resize: vertical;
+  }
+  textarea:focus, input[type="text"]:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 1 1 auto;
+    text-align: center;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    .btn-primary { color: #0b1120; }
+  }
+  .btn-danger {
+    color: var(--fail);
+    border-color: var(--fail-bg);
+    background: var(--fail-bg);
+  }
+  pre.output {
+    margin: 10px 0 0;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  .check-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: var(--bg);
+  }
+  .check-item-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .state-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .state-btn {
+    min-height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 2px;
+  }
+  .state-btn.active-PASS {
+    background: var(--pass-bg);
+    border-color: var(--pass);
+    color: var(--pass);
+  }
+  .state-btn.active-FAIL {
+    background: var(--fail-bg);
+    border-color: var(--fail);
+    color: var(--fail);
+  }
+  .state-btn.active-NOT_RUN {
+    background: var(--notrun-bg);
+    border-color: var(--notrun);
+    color: var(--notrun);
+  }
+  .state-btn.active-UNKNOWN {
+    background: var(--unknown-bg);
+    border-color: var(--unknown);
+    color: var(--unknown);
+  }
+  .recent-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .recent-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .recent-goal {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .step-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: var(--bg);
+  }
+  .step-item input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+  }
+  .step-title {
+    font-weight: 700;
+    font-size: 0.94rem;
+    margin-bottom: 2px;
+  }
+  .step-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 0;
+  }
+  .summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .pill-PASS { background: var(--pass-bg); color: var(--pass); }
+  .pill-FAIL { background: var(--fail-bg); color: var(--fail); }
+  .pill-NOT_RUN { background: var(--notrun-bg); color: var(--notrun); }
+  .pill-UNKNOWN { background: var(--unknown-bg); color: var(--unknown); }
+  .save-status {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: right;
+    margin-top: 4px;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 50;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  footer {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 18px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Pocket Vibe</h1>
+      <p>From phone to Play, the easy way. · No evidence, no confidence.</p>
+    </div>
+    <span class="version-badge" id="versionBadge">v1.0.0</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Pocket Vibe sections">
+    <button type="button" role="tab" id="tab-dispatch" aria-selected="true" aria-controls="panel-dispatch">Dispatch</button>
+    <button type="button" role="tab" id="tab-check" aria-selected="false" aria-controls="panel-check">Check</button>
+    <button type="button" role="tab" id="tab-recent" aria-selected="false" aria-controls="panel-recent">Recent</button>
+    <button type="button" role="tab" id="tab-setup" aria-selected="false" aria-controls="panel-setup">Setup</button>
+  </nav>
+
+  <!-- DISPATCH PANEL -->
+  <section id="panel-dispatch" class="panel active" role="tabpanel" aria-labelledby="tab-dispatch">
+    <div class="card">
+      <h2>1. Template</h2>
+      <div class="segmented" role="group" aria-label="Template picker">
+        <button type="button" id="tpl-coding" aria-pressed="true">Coding</button>
+        <button type="button" id="tpl-research" aria-pressed="false">Research</button>
+      </div>
+
+      <label for="field-goal">Goal <span class="sub">(one clear outcome)</span></label>
+      <textarea id="field-goal" rows="2" placeholder="e.g. Build a single-file offline timer app with start/pause/reset."></textarea>
+
+      <label for="field-context">Context <span class="sub">(files, repo, background)</span></label>
+      <textarea id="field-context" rows="3" placeholder="e.g. Repo has README.md and TASK-001.md. Phone browser first."></textarea>
+
+      <label for="field-constraints">Constraints <span class="sub">(what NOT to do / limits)</span></label>
+      <textarea id="field-constraints" rows="3" placeholder="e.g. Zero external requests, no backend, do not touch README.md."></textarea>
+
+      <label for="field-done">Done-checks / Evidence items <span class="sub">(one item per line — numbered automatically)</span></label>
+      <textarea id="field-done" rows="4" placeholder="Single index.html works offline&#10;Zero console errors on load&#10;Timer counts accurately and resets cleanly"></textarea>
+
+      <div class="save-status" id="saveStatus">Autosaved locally</div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-gen-pack">Generate Dispatch Pack</button>
+        <button type="button" class="btn" id="btn-save-recent">Save to Recent</button>
+        <button type="button" class="btn" id="btn-new-task">New Task</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Dispatch Pack</h2>
+      <p class="hint">Includes the numbered evidence contract and the required checklist-only trailer.</p>
+      <pre class="output" id="dispatch-output"></pre>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-copy-pack">Copy Dispatch Pack</button>
+        <button type="button" class="btn" id="btn-go-check">Go to Return Checker</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECK PANEL -->
+  <section id="panel-check" class="panel" role="tabpanel" aria-labelledby="tab-check">
+    <div class="card">
+      <h2>Return Checker</h2>
+      <p class="hint">Paste the AI reply below, then mark each evidence item. Default is <strong>UNKNOWN</strong>. Only mark <strong>PASS</strong> when you personally saw the evidence.</p>
+
+      <label for="field-reply">Pasted AI Reply</label>
+      <textarea id="field-reply" rows="5" placeholder="Paste the AI response or summary here..."></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Evidence Items</h2>
+      <div class="summary-bar" id="summaryBar"></div>
+      <div id="checklist-container"></div>
+    </div>
+
+    <div class="card">
+      <h2>Evidence-Only Follow-up Pack</h2>
+      <p class="hint">Contains only <strong>FAIL</strong>, <strong>NOT_RUN</strong>, and <strong>UNKNOWN</strong> items.</p>
+      <pre class="output" id="followup-output"></pre>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-copy-followup">Copy Follow-up Pack</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECENT PANEL -->
+  <section id="panel-recent" class="panel" role="tabpanel" aria-labelledby="tab-recent">
+    <div class="card">
+      <h2>Markdown Export</h2>
+      <p class="hint">Backup the current task (fields, reply, evidence statuses, dispatch pack, and follow-up pack) as Markdown.</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-copy-md">Copy Markdown</button>
+        <button type="button" class="btn" id="btn-download-md">Download .md</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Tasks</h2>
+      <p class="hint">Short local list (latest 10 saved in this browser). No cloud sync, no account.</p>
+      <div id="recent-list"></div>
+    </div>
+  </section>
+
+  <!-- SETUP PANEL -->
+  <section id="panel-setup" class="panel" role="tabpanel" aria-labelledby="tab-setup">
+    <div class="card">
+      <h2>First-Setup Onboarding Guide</h2>
+      <p class="hint">One-time, phone-friendly steps to set up your repo-based AI dispatch loop. Check each step off as you finish it.</p>
+      <div id="setup-steps"></div>
+    </div>
+  </section>
+
+  <footer>
+    Pocket Vibe <span id="footerVersion">v1.0.0</span> · Offline single-file web tool · Zero external requests
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const APP_VERSION = "v1.0.0";
+  const STORAGE_CURRENT = "pv_current_v1";
+  const STORAGE_RECENT = "pv_recent_v1";
+  const STORAGE_SETUP = "pv_setup_v1";
+  const MAX_RECENT = 10;
+
+  const TRAILER =
+    "CHECKLIST ONLY. If a finding is not explicitly listed on your checklist, do not evaluate it. " +
+    "Output one line per distinct finding, max 3 lines: `OUTSIDE_CHECKLIST: <fact/location, ≤ 12 words>` " +
+    "If more, add exactly one line: `OUTSIDE_CHECKLIST_REMAINDER: N` Then stop. " +
+    "No severity, no advice, no suggested fix, no extra sentences.";
+
+  const SETUP_STEPS = [
+    {
+      id: "step-repo",
+      title: "1. Create a GitHub repository",
+      desc: "Open GitHub on your phone, tap + → New repository. Name it (e.g. my-app), choose Private or Public, and tick 'Add a README file'."
+    },
+    {
+      id: "step-auth",
+      title: "2. Authorise AI tool access",
+      desc: "Connect your AI coding agent to GitHub once, and grant access only to the repository you just created. Never paste API keys into prompts."
+    },
+    {
+      id: "step-task",
+      title: "3. Save your task file (optional) or use Dispatch",
+      desc: "Put your scope and numbered done-checks inside Pocket Vibe's Dispatch tab (or commit a TASK-001.md in the repo root)."
+    },
+    {
+      id: "step-trigger",
+      title: "4. Copy & paste the trigger",
+      desc: "Tap 'Copy Dispatch Pack' in Pocket Vibe, paste it into your AI chat, and ask it to return a PR plus evidence for every numbered item."
+    },
+    {
+      id: "step-verify",
+      title: "5. Verify before marking PASS",
+      desc: "Paste the AI reply into the Check tab. Leave items UNKNOWN until you actually see the artifact/output. Send only FAIL/NOT_RUN/UNKNOWN items back."
+    }
+  ];
+
+  const STATES = ["PASS", "FAIL", "NOT_RUN", "UNKNOWN"];
+
+  function defaultTask() {
+    return {
+      id: "t_" + Date.now(),
+      template: "Coding",
+      goal: "",
+      context: "",
+      constraints: "",
+      doneChecks: "",
+      reply: "",
+      statuses: {},
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function safeRead(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function safeWrite(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  let state = safeRead(STORAGE_CURRENT, null) || defaultTask();
+  let recent = safeRead(STORAGE_RECENT, []);
+  if (!Array.isArray(recent)) recent = [];
+  let setupDone = safeRead(STORAGE_SETUP, {});
+  if (!setupDone || typeof setupDone !== "object") setupDone = {};
+
+  // Elements
+  const el = {
+    versionBadge: document.getElementById("versionBadge"),
+    footerVersion: document.getElementById("footerVersion"),
+    tplCoding: document.getElementById("tpl-coding"),
+    tplResearch: document.getElementById("tpl-research"),
+    goal: document.getElementById("field-goal"),
+    context: document.getElementById("field-context"),
+    constraints: document.getElementById("field-constraints"),
+    done: document.getElementById("field-done"),
+    reply: document.getElementById("field-reply"),
+    saveStatus: document.getElementById("saveStatus"),
+    dispatchOutput: document.getElementById("dispatch-output"),
+    checklistContainer: document.getElementById("checklist-container"),
+    summaryBar: document.getElementById("summaryBar"),
+    followupOutput: document.getElementById("followup-output"),
+    recentList: document.getElementById("recent-list"),
+    setupSteps: document.getElementById("setup-steps"),
+    toast: document.getElementById("toast")
+  };
+
+  el.versionBadge.textContent = APP_VERSION;
+  el.footerVersion.textContent = APP_VERSION;
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.toast.classList.remove("show");
+    }, 2000);
+  }
+
+  function copyText(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { showToast(successMsg || "Copied to clipboard"); },
+        function () { fallbackCopy(text, successMsg); }
+      );
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(successMsg || "Copied to clipboard");
+    } catch (e) {
+      showToast("Copy failed — select text manually");
+    }
+    document.body.removeChild(ta);
+  }
+
+  function parseEvidenceItems() {
+    return (state.doneChecks || "")
+      .split(/\r?\n/)
+      .map(function (line) {
+        return line.replace(/^\s*\d+[\.\)]\s*/, "").replace(/^\s*[-*]\s+/, "").trim();
+      })
+      .filter(Boolean);
+  }
+
+  function syncStatuses(items) {
+    const next = {};
+    items.forEach(function (item) {
+      const existing = state.statuses && state.statuses[item];
+      next[item] = STATES.indexOf(existing) >= 0 ? existing : "UNKNOWN";
+    });
+    state.statuses = next;
+  }
+
+  function buildDispatchPack() {
+    const items = parseEvidenceItems();
+    const roleLine = state.template === "Research"
+      ? "TASK TYPE: Research"
+      : "TASK TYPE: Coding";
+    const lines = [
+      "POCKET VIBE DISPATCH PACK (" + APP_VERSION + ")",
+      roleLine,
+      "",
+      "GOAL:",
+      (state.goal || "").trim() || "(not provided)",
+      "",
+      "CONTEXT:",
+      (state.context || "").trim() || "(not provided)",
+      "",
+      "CONSTRAINTS:",
+      (state.constraints || "").trim() || "(none specified)",
+      "",
+      "EVIDENCE CONTRACT (items numbered — no artifact, no PASS):"
+    ];
+    if (items.length === 0) {
+      lines.push("1. (add done-checks above)");
+    } else {
+      items.forEach(function (item, idx) {
+        lines.push((idx + 1) + ". " + item);
+      });
+    }
+    lines.push("");
+    lines.push(TRAILER);
+    return lines.join("\n");
+  }
+
+  function buildFollowupPack() {
+    const items = parseEvidenceItems();
+    syncStatuses(items);
+    const pending = [];
+    items.forEach(function (item, idx) {
+      const st = state.statuses[item] || "UNKNOWN";
+      if (st !== "PASS") {
+        pending.push({ num: idx + 1, item: item, status: st });
+      }
+    });
+
+    if (items.length === 0) {
+      return "No evidence items defined yet. Add done-checks in the Dispatch tab.";
+    }
+    if (pending.length === 0) {
+      return "All evidence items marked PASS. No follow-up needed.";
+    }
+
+    const lines = [
+      "POCKET VIBE EVIDENCE-ONLY FOLLOW-UP (" + APP_VERSION + ")",
+      "TASK TYPE: " + state.template,
+      "GOAL: " + ((state.goal || "").trim() || "(not provided)"),
+      "",
+      "Resolve ONLY the items below. Provide direct evidence/artifact for each:",
+      ""
+    ];
+    pending.forEach(function (p) {
+      lines.push(p.num + ". [" + p.status + "] " + p.item);
+    });
+    lines.push("");
+    lines.push(TRAILER);
+    return lines.join("\n");
+  }
+
+  function buildMarkdownExport() {
+    const items = parseEvidenceItems();
+    syncStatuses(items);
+    const lines = [
+      "# Pocket Vibe Task Export (" + APP_VERSION + ")",
+      "",
+      "- Template: " + state.template,
+      "- Updated: " + (state.updatedAt || new Date().toISOString()),
+      "",
+      "## Goal",
+      (state.goal || "").trim() || "_empty_",
+      "",
+      "## Context",
+      (state.context || "").trim() || "_empty_",
+      "",
+      "## Constraints",
+      (state.constraints || "").trim() || "_empty_",
+      "",
+      "## Evidence Checklist",
+      ""
+    ];
+    if (items.length === 0) {
+      lines.push("_No evidence items._");
+    } else {
+      lines.push("| # | Status | Item |");
+      lines.push("|---|--------|------|");
+      items.forEach(function (item, idx) {
+        const escaped = item.replace(/\|/g, "\\|");
+        lines.push("| " + (idx + 1) + " | " + (state.statuses[item] || "UNKNOWN") + " | " + escaped + " |");
+      });
+    }
+    lines.push("");
+    lines.push("## Pasted AI Reply");
+    lines.push("");
+    lines.push((state.reply || "").trim() || "_none_");
+    lines.push("");
+    lines.push("## Dispatch Pack");
+    lines.push("```text");
+    lines.push(buildDispatchPack());
+    lines.push("```");
+    lines.push("");
+    lines.push("## Evidence-Only Follow-up Pack");
+    lines.push("```text");
+    lines.push(buildFollowupPack());
+    lines.push("```");
+    return lines.join("\n");
+  }
+
+  function persistCurrent() {
+    state.updatedAt = new Date().toISOString();
+    const ok = safeWrite(STORAGE_CURRENT, state);
+    el.saveStatus.textContent = ok
+      ? "Autosaved locally · " + new Date(state.updatedAt).toLocaleTimeString()
+      : "Local storage unavailable";
+  }
+
+  function renderChecklist() {
+    const items = parseEvidenceItems();
+    syncStatuses(items);
+
+    const counts = { PASS: 0, FAIL: 0, NOT_RUN: 0, UNKNOWN: 0 };
+    items.forEach(function (item) {
+      counts[state.statuses[item] || "UNKNOWN"] += 1;
+    });
+
+    el.summaryBar.innerHTML = "";
+    STATES.forEach(function (st) {
+      const span = document.createElement("span");
+      span.className = "pill pill-" + st;
+      span.textContent = st + ": " + counts[st];
+      el.summaryBar.appendChild(span);
+    });
+
+    el.checklistContainer.innerHTML = "";
+    if (items.length === 0) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.textContent = "Add one or more done-checks in the Dispatch tab to check them here.";
+      el.checklistContainer.appendChild(p);
+    } else {
+      items.forEach(function (item, idx) {
+        const currentStatus = state.statuses[item] || "UNKNOWN";
+        const wrap = document.createElement("div");
+        wrap.className = "check-item";
+
+        const title = document.createElement("div");
+        title.className = "check-item-title";
+        title.textContent = (idx + 1) + ". " + item;
+        wrap.appendChild(title);
+
+        const group = document.createElement("div");
+        group.className = "state-group";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", "Status for item " + (idx + 1));
+
+        STATES.forEach(function (st) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "state-btn" + (currentStatus === st ? " active-" + st : "");
+          btn.textContent = st.replace("_", " ");
+          btn.setAttribute("aria-pressed", currentStatus === st ? "true" : "false");
+          btn.addEventListener("click", function () {
+            state.statuses[item] = st;
+            persistCurrent();
+            renderChecklist();
+            el.followupOutput.textContent = buildFollowupPack();
+          });
+          group.appendChild(btn);
+        });
+
+        wrap.appendChild(group);
+        el.checklistContainer.appendChild(wrap);
+      });
+    }
+
+    el.followupOutput.textContent = buildFollowupPack();
+  }
+
+  function renderRecent() {
+    el.recentList.innerHTML = "";
+    if (recent.length === 0) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.textContent = "No saved tasks yet. Use 'Save to Recent' in the Dispatch tab.";
+      el.recentList.appendChild(p);
+      return;
+    }
+
+    recent.forEach(function (entry, idx) {
+      const card = document.createElement("div");
+      card.className = "recent-item";
+
+      const meta = document.createElement("div");
+      meta.className = "recent-meta";
+      const left = document.createElement("span");
+      left.textContent = entry.template || "Coding";
+      const right = document.createElement("span");
+      right.textContent = entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : "";
+      meta.appendChild(left);
+      meta.appendChild(right);
+
+      const goal = document.createElement("div");
+      goal.className = "recent-goal";
+      goal.textContent = (entry.goal || "").trim() || "(untitled task)";
+
+      const row = document.createElement("div");
+      row.className = "btn-row";
+      row.style.marginTop = "4px";
+
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "btn btn-primary";
+      loadBtn.textContent = "Load";
+      loadBtn.addEventListener("click", function () {
+        state = JSON.parse(JSON.stringify(entry));
+        syncFormFromState();
+        persistCurrent();
+        renderAllOutputs();
+        switchTab("dispatch");
+        showToast("Loaded task");
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-danger";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", function () {
+        recent.splice(idx, 1);
+        safeWrite(STORAGE_RECENT, recent);
+        renderRecent();
+        showToast("Removed from recent");
+      });
+
+      row.appendChild(loadBtn);
+      row.appendChild(delBtn);
+      card.appendChild(meta);
+      card.appendChild(goal);
+      card.appendChild(row);
+      el.recentList.appendChild(card);
+    });
+  }
+
+  function renderSetup() {
+    el.setupSteps.innerHTML = "";
+    SETUP_STEPS.forEach(function (step) {
+      const wrap = document.createElement("label");
+      wrap.className = "step-item";
+      wrap.style.fontWeight = "400";
+      wrap.style.margin = "0 0 10px";
+      wrap.style.cursor = "pointer";
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!setupDone[step.id];
+      cb.addEventListener("change", function () {
+        setupDone[step.id] = cb.checked;
+        safeWrite(STORAGE_SETUP, setupDone);
+      });
+
+      const body = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "step-title";
+      title.textContent = step.title;
+      const desc = document.createElement("p");
+      desc.className = "step-desc";
+      desc.textContent = step.desc;
+
+      body.appendChild(title);
+      body.appendChild(desc);
+      wrap.appendChild(cb);
+      wrap.appendChild(body);
+      el.setupSteps.appendChild(wrap);
+    });
+  }
+
+  function syncFormFromState() {
+    const isResearch = state.template === "Research";
+    el.tplCoding.setAttribute("aria-pressed", isResearch ? "false" : "true");
+    el.tplResearch.setAttribute("aria-pressed", isResearch ? "true" : "false");
+    el.goal.value = state.goal || "";
+    el.context.value = state.context || "";
+    el.constraints.value = state.constraints || "";
+    el.done.value = state.doneChecks || "";
+    el.reply.value = state.reply || "";
+  }
+
+  function renderAllOutputs() {
+    el.dispatchOutput.textContent = buildDispatchPack();
+    renderChecklist();
+  }
+
+  function switchTab(name) {
+    ["dispatch", "check", "recent", "setup"].forEach(function (t) {
+      const tab = document.getElementById("tab-" + t);
+      const panel = document.getElementById("panel-" + t);
+      const active = t === name;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      panel.classList.toggle("active", active);
+    });
+    if (name === "check") renderChecklist();
+    if (name === "recent") renderRecent();
+  }
+
+  // Event bindings
+  ["dispatch", "check", "recent", "setup"].forEach(function (t) {
+    document.getElementById("tab-" + t).addEventListener("click", function () {
+      switchTab(t);
+    });
+  });
+
+  el.tplCoding.addEventListener("click", function () {
+    state.template = "Coding";
+    syncFormFromState();
+    persistCurrent();
+    renderAllOutputs();
+  });
+
+  el.tplResearch.addEventListener("click", function () {
+    state.template = "Research";
+    syncFormFromState();
+    persistCurrent();
+    renderAllOutputs();
+  });
+
+  function onFieldInput() {
+    state.goal = el.goal.value;
+    state.context = el.context.value;
+    state.constraints = el.constraints.value;
+    state.doneChecks = el.done.value;
+    state.reply = el.reply.value;
+    persistCurrent();
+    renderAllOutputs();
+  }
+
+  [el.goal, el.context, el.constraints, el.done, el.reply].forEach(function (input) {
+    input.addEventListener("input", onFieldInput);
+  });
+
+  document.getElementById("btn-gen-pack").addEventListener("click", function () {
+    onFieldInput();
+    showToast("Dispatch pack updated");
+  });
+
+  document.getElementById("btn-copy-pack").addEventListener("click", function () {
+    copyText(buildDispatchPack(), "Dispatch pack copied");
+  });
+
+  document.getElementById("btn-go-check").addEventListener("click", function () {
+    switchTab("check");
+  });
+
+  document.getElementById("btn-copy-followup").addEventListener("click", function () {
+    copyText(buildFollowupPack(), "Follow-up pack copied");
+  });
+
+  document.getElementById("btn-save-recent").addEventListener("click", function () {
+    const snapshot = JSON.parse(JSON.stringify(state));
+    snapshot.id = "t_" + Date.now();
+    snapshot.updatedAt = new Date().toISOString();
+    recent.unshift(snapshot);
+    if (recent.length > MAX_RECENT) recent = recent.slice(0, MAX_RECENT);
+    safeWrite(STORAGE_RECENT, recent);
+    renderRecent();
+    showToast("Saved to recent");
+  });
+
+  document.getElementById("btn-new-task").addEventListener("click", function () {
+    state = defaultTask();
+    syncFormFromState();
+    persistCurrent();
+    renderAllOutputs();
+    showToast("Started new task");
+  });
+
+  document.getElementById("btn-copy-md").addEventListener("click", function () {
+    copyText(buildMarkdownExport(), "Markdown copied");
+  });
+
+  document.getElementById("btn-download-md").addEventListener("click", function () {
+    const md = buildMarkdownExport();
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const slug = (state.goal || "task").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "task";
+    a.href = url;
+    a.download = "pocket-vibe-" + slug + ".md";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Markdown downloaded");
+  });
+
+  // Initial render
+  syncFormFromState();
+  renderAllOutputs();
+  renderRecent();
+  renderSetup();
+})();
+</script>
+</body>
+</html>
