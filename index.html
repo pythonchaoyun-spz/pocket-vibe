@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Pocket Vibe — v1.0.0</title>
+<title>Pocket Vibe — v1.1.0</title>
 <style>
   :root {
     --bg: #f6f7f9;
@@ -165,6 +165,35 @@
     cursor: pointer;
   }
   .segmented button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0 0 14px;
+    width: 100%;
+  }
+  .preset-btn {
+    min-height: 46px;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 8px 10px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .preset-btn[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
@@ -395,7 +424,7 @@
       <h1>Pocket Vibe</h1>
       <p>From phone to Play, the easy way. · No evidence, no confidence.</p>
     </div>
-    <span class="version-badge" id="versionBadge">v1.0.0</span>
+    <span class="version-badge" id="versionBadge">v1.1.0</span>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Pocket Vibe sections">
@@ -408,6 +437,15 @@
   <!-- DISPATCH PANEL -->
   <section id="panel-dispatch" class="panel active" role="tabpanel" aria-labelledby="tab-dispatch">
     <div class="card">
+      <h2>Preset packs</h2>
+      <p class="hint">Tap once. All four fields fill. Then edit only the goal line.</p>
+      <div class="preset-grid" role="group" aria-label="One-click preset packs">
+        <button type="button" class="preset-btn" id="preset-webgame" data-preset="webgame" aria-pressed="false">Small web game</button>
+        <button type="button" class="preset-btn" id="preset-xiangqi" data-preset="xiangqi" aria-pressed="false">Xiangqi board</button>
+        <button type="button" class="preset-btn" id="preset-bugfix" data-preset="bugfix" aria-pressed="false">Bug fix</button>
+        <button type="button" class="preset-btn" id="preset-research" data-preset="research" aria-pressed="false">Research question</button>
+      </div>
+
       <h2>1. Template</h2>
       <div class="segmented" role="group" aria-label="Template picker">
         <button type="button" id="tpl-coding" aria-pressed="true">Coding</button>
@@ -500,7 +538,7 @@
   </section>
 
   <footer>
-    Pocket Vibe <span id="footerVersion">v1.0.0</span> · Offline single-file web tool · Zero external requests
+    Pocket Vibe <span id="footerVersion">v1.1.0</span> · Offline single-file web tool · Zero external requests
   </footer>
 </div>
 
@@ -510,7 +548,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "v1.0.0";
+  const APP_VERSION = "v1.1.0";
   const STORAGE_CURRENT = "pv_current_v1";
   const STORAGE_RECENT = "pv_recent_v1";
   const STORAGE_SETUP = "pv_setup_v1";
@@ -549,6 +587,91 @@
       desc: "Paste the AI reply into the Check tab. Leave items UNKNOWN until you actually see the artifact/output. Send only FAIL/NOT_RUN/UNKNOWN items back."
     }
   ];
+
+
+  const PRESETS = [
+    {
+      id: "webgame",
+      template: "Coding",
+      goal: "Build a tic-tac-toe web toy: two players on one phone, single HTML file.",
+      context: "Repo: pythonchaoyun-spz/pocket-vibe. Deliverable goes in tictactoe.html. No computer opponent, no network.",
+      constraints: "Zero external requests. Do not touch index.html, spec-v1.md, TASK-001.md, TASK-002.md.",
+      doneChecks: [
+        "Complete source file, no gaps",
+        "Visible version string",
+        "3x3 board, X moves first, turns alternate",
+        "Occupied cell tap rejected",
+        "Win line detected and announced, board locks",
+        "Draw detected and announced",
+        "Restart button resets board",
+        "Zero console errors on open, airplane mode works"
+      ].join("\n")
+    },
+    {
+      id: "xiangqi",
+      template: "Coding",
+      goal: "Build a Xiangqi web toy: two players on one phone, single HTML file.",
+      context: "Repo: pythonchaoyun-spz/pocket-vibe. Deliverable goes in xiangqi.html. No computer opponent, no network.",
+      constraints: "Zero external requests. No CDN, no fonts, no analytics. Do not touch index.html, spec-v1.md, TASK-001.md. Repetition and perpetual-check rules excluded.",
+      doneChecks: [
+        "Complete source file, no gaps",
+        "Visible version string",
+        "32 pieces correctly placed, Red moves first",
+        "Horse leg-block rejected, legal horse move accepted",
+        "Cannon without screen rejected, with screen captures",
+        "Elephant cannot cross river, eye-block rejected",
+        "General/advisor cannot leave palace",
+        "Generals-facing move rejected",
+        "Illegal move into own check rejected with message shown",
+        "Zero console errors on open, airplane mode works"
+      ].join("\n")
+    },
+    {
+      id: "bugfix",
+      template: "Coding",
+      goal: "[Edit this goal line]",
+      context: "Repo: owner/repo. File: path/to/file.",
+      constraints: "Minimal change, no refactor.",
+      doneChecks: [
+        "repro before",
+        "fix evidence",
+        "regression check",
+        "version bump"
+      ].join("\n")
+    },
+    {
+      id: "research",
+      template: "Research",
+      goal: "[Edit this goal line]",
+      context: "Question scope and which sources count.",
+      constraints: "Cite a source and a quote. Unverified points stay UNKNOWN.",
+      doneChecks: [
+        "source",
+        "quote",
+        "UNKNOWN"
+      ].join("\n")
+    }
+  ];
+
+  function setActivePreset(id) {
+    document.querySelectorAll(".preset-btn").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-preset") === id ? "true" : "false");
+    });
+  }
+
+  function applyPreset(preset) {
+    state.template = preset.template;
+    state.goal = preset.goal;
+    state.context = preset.context;
+    state.constraints = preset.constraints;
+    state.doneChecks = preset.doneChecks;
+    state.statuses = {};
+    syncFormFromState();
+    setActivePreset(preset.id);
+    persistCurrent();
+    renderAllOutputs();
+    showToast("Preset loaded — edit the goal line");
+  }
 
   const STATES = ["PASS", "FAIL", "NOT_RUN", "UNKNOWN"];
 
@@ -1046,9 +1169,22 @@
   document.getElementById("btn-new-task").addEventListener("click", function () {
     state = defaultTask();
     syncFormFromState();
+    setActivePreset("");
     persistCurrent();
     renderAllOutputs();
     showToast("Started new task");
+  });
+
+  document.querySelectorAll(".preset-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const id = btn.getAttribute("data-preset");
+      for (let i = 0; i < PRESETS.length; i++) {
+        if (PRESETS[i].id === id) {
+          applyPreset(PRESETS[i]);
+          return;
+        }
+      }
+    });
   });
 
   document.getElementById("btn-copy-md").addEventListener("click", function () {
