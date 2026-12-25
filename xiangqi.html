@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pocket Vibe — Xiangqi</title>
+<style>
+:root{color-scheme:light;--ink:#28231e;--paper:#f3e6c9;--line:#765b3d;--red:#a92722;--black:#242424}
+*{box-sizing:border-box}body{margin:0;background:#eee8dc;color:var(--ink);font:16px system-ui,sans-serif;display:flex;justify-content:center}
+main{width:min(100%,620px);padding:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:1.2rem;margin:0}.version{font-size:.78rem;color:#62594e}
+#status{width:100%;min-height:2.7em;padding:9px 12px;border:1px solid #b9a98e;border-radius:9px;background:#fffaf0;font-weight:600}
+#board{width:min(100%,560px);aspect-ratio:8/9;display:block;touch-action:manipulation;background:var(--paper);border:2px solid var(--line);border-radius:5px}
+.controls{display:flex;gap:10px;width:100%;justify-content:center}button{font:inherit;padding:10px 18px;border:1px solid #76634b;border-radius:8px;background:#fffaf0;color:var(--ink)}button:focus-visible{outline:3px solid #2765b3;outline-offset:2px}
+.hint{font-size:.82rem;color:#62594e;text-align:center;margin:0}
+</style>
+</head>
+<body><main>
+<header><h1>Pocket Vibe · Xiangqi</h1><span class="version">Version 1.0.0</span></header>
+<div id="status" role="status" aria-live="polite">Red to move. Select a piece, then its destination.</div>
+<canvas id="board" aria-label="Xiangqi board. Tap a piece and then a destination."></canvas>
+<div class="controls"><button id="restart" type="button">Restart game</button><button id="flip" type="button">Flip board</button></div>
+<p class="hint">Two players · Pass the phone after each move · No network required</p>
+</main>
+<script>
+(()=>{'use strict';
+const C=9,R=10,canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
+const names={K:'General',A:'Advisor',B:'Elephant',N:'Horse',R:'Chariot',C:'Cannon',P:'Soldier'};
+const glyph={red:{K:'帥',A:'仕',B:'相',N:'傌',R:'俥',C:'炮',P:'兵'},black:{K:'將',A:'士',B:'象',N:'馬',R:'車',C:'砲',P:'卒'}};
+let board,turn,selected,flipped,gameOver,lastMessage;
+const inside=(r,c)=>r>=0&&r<R&&c>=0&&c<C;
+const palace=(s,r,c)=>c>=3&&c<=5&&(s==='red'?r>=7&&r<=9:r>=0&&r<=2);
+function piece(s,t){return {s,t}}
+function initial(){const b=Array.from({length:R},()=>Array(C).fill(null));const back=['R','N','B','A','K','A','B','N','R'];
+ for(let c=0;c<C;c++){b[0][c]=piece('black',back[c]);b[9][c]=piece('red',back[c]);}
+ for(const c of [1,7]){b[2][c]=piece('black','C');b[7][c]=piece('red','C');}
+ for(const c of [0,2,4,6,8]){b[3][c]=piece('black','P');b[6][c]=piece('red','P');}
+ return b}
+function count(b,s){return b.flat().filter(p=>p&&(!s||p.s===s)).length}
+function lineClear(b,r,c,nr,nc){let dr=Math.sign(nr-r),dc=Math.sign(nc-c),x=r+dr,y=c+dc;while(x!==nr||y!==nc){if(b[x][y])return false;x+=dr;y+=dc}return true}
+function pseudo(b,r,c){const p=b[r][c];if(!p)return [];const out=[],add=(nr,nc,captureOnly=false)=>{if(inside(nr,nc)&&(!b[nr][nc]||b[nr][nc].s!==p.s)&&(!captureOnly||b[nr][nc]))out.push([nr,nc])};
+ const {s,t}=p;
+ if(t==='R'||t==='C'){for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){let nr=r+dr,nc=c+dc,screens=0;while(inside(nr,nc)){const q=b[nr][nc];if(t==='R'){if(!q)add(nr,nc);else{if(q.s!==s)add(nr,nc);break}}else{if(!screens){if(!q)add(nr,nc);else screens=1}else if(q){if(q.s!==s)add(nr,nc,true);break}}nr+=dr;nc+=dc}}}
+ if(t==='N'){for(const [dr,dc,lr,lc] of [[-2,-1,-1,0],[-2,1,-1,0],[2,-1,1,0],[2,1,1,0],[-1,-2,0,-1],[1,-2,0,-1],[-1,2,0,1],[1,2,0,1]])if(inside(r+lr,c+lc)&&!b[r+lr][c+lc])add(r+dr,c+dc)}
+ if(t==='B'){for(const [dr,dc] of [[-2,-2],[-2,2],[2,-2],[2,2]]){const nr=r+dr,nc=c+dc;if(inside(nr,nc)&&!b[r+dr/2][c+dc/2]&&(s==='red'?nr>=5:nr<=4))add(nr,nc)}}
+ if(t==='A'){for(const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]])if(palace(s,r+dr,c+dc))add(r+dr,c+dc)}
+ if(t==='K'){for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]])if(palace(s,r+dr,c+dc))add(r+dr,c+dc);
+  const dir=s==='red'?-1:1;for(let nr=r+dir;inside(nr,c);nr+=dir){if(b[nr][c]){if(b[nr][c].s!==s&&b[nr][c].t==='K')add(nr,c,true);break}}
+ }
+ if(t==='P'){const d=s==='red'?-1:1;add(r+d,c);if(s==='red'?r<=4:r>=5){add(r,c-1);add(r,c+1)}}
+ return out}
+function findKing(b,s){for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(b[r][c]?.s===s&&b[r][c].t==='K')return [r,c];return null}
+function attacked(b,r,c,by){for(let x=0;x<R;x++)for(let y=0;y<C;y++){const p=b[x][y];if(p?.s===by&&pseudo(b,x,y).some(([a,z])=>a===r&&z===c))return true}return false}
+function inCheck(b,s){const k=findKing(b,s);if(!k)return true;return attacked(b,k[0],k[1],s==='red'?'black':'red')}
+function legal(b,r,c,nr,nc){const p=b[r][c];if(!p||!pseudo(b,r,c).some(([a,z])=>a===nr&&z===nc))return false;const copy=b.map(row=>row.slice());copy[nr][nc]=copy[r][c];copy[r][c]=null;return !inCheck(copy,p.s)}
+function move(r,c,nr,nc){if(!legal(board,r,c,nr,nc))return false;const p=board[r][c];board[nr][nc]=p;board[r][c]=null;selected=null;const enemy=p.s==='red'?'black':'red';if(!findKing(board,enemy)){gameOver=true;setStatus(p.s==='red'?'Red wins.':'Black wins.');draw();return true}turn=enemy;const check=inCheck(board,turn);setStatus((turn==='red'?'Red':'Black')+' to move.'+(check?' Check!':''));draw();return true}
+function setStatus(s){lastMessage=s;status.textContent=s}
+function dimensions(){const dpr=Math.max(1,window.devicePixelRatio||1),w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);return [w,h]}
+function draw(){const [w,h]=dimensions(),pad=Math.min(w/10,h/11)*.55,dx=(w-2*pad)/8,dy=(h-2*pad)/9;ctx.clearRect(0,0,w,h);ctx.fillStyle='#f3e6c9';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#765b3d';ctx.lineWidth=1.25;
+ for(let i=0;i<9;i++){let x=pad+i*dx;ctx.beginPath();ctx.moveTo(x,pad);ctx.lineTo(x,pad+9*dy);ctx.stroke()}
+ for(let i=0;i<10;i++){let y=pad+i*dy;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(pad+8*dx,y);ctx.stroke()}
+ for(const r of [0,7])for(const c of [3,5]){ctx.beginPath();ctx.moveTo(pad+c*dx,pad+r*dy);ctx.lineTo(pad+(8-c)*dx,pad+(r===0?2:2)*dy);ctx.stroke()}
+ // Palace diagonals
+ for(const r of [0,7]){ctx.beginPath();ctx.moveTo(pad+3*dx,pad+r*dy);ctx.lineTo(pad+5*dx,pad+(r===0?2:9)*dy);ctx.moveTo(pad+5*dx,pad+r*dy);ctx.lineTo(pad+3*dx,pad+(r===0?2:9)*dy);ctx.stroke()}
+ ctx.fillStyle='#927957';ctx.font=Math.max(10,Math.min(dx*.38,14))+'px serif';ctx.textAlign='center';ctx.fillText('楚 河',pad+2*dx,pad+4.55*dy);ctx.fillText('漢 界',pad+6*dx,pad+4.55*dy);
+ const view=(r,c)=>flipped?[9-r,8-c]:[r,c];
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){const [br,bc]=view(r,c),p=board[br][bc],x=pad+c*dx,y=pad+r*dy;if(selected&&selected[0]===br&&selected[1]===bc){ctx.fillStyle='#f4d66d';ctx.beginPath();ctx.arc(x,y,dx*.46,0,Math.PI*2);ctx.fill()}if(p){ctx.fillStyle=p.s==='red'?'#a92722':'#242424';ctx.beginPath();ctx.arc(x,y,dx*.39,0,Math.PI*2);ctx.fillStyle='#fff4df';ctx.fill();ctx.strokeStyle=p.s==='red'?'#a92722':'#242424';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=p.s==='red'?'#a92722':'#242424';ctx.font='bold '+(dx*.48)+'px serif';ctx.textBaseline='middle';ctx.fillText(glyph[p.s][p.t],x,y+1)}}
+}
+function point(e){const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height,pad=Math.min(w/10,h/11)*.55,dx=(w-2*pad)/8,dy=(h-2*pad)/9;let c=Math.round((e.clientX-rect.left-pad)/dx),r=Math.round((e.clientY-rect.top-pad)/dy);if(!inside(r,c)||Math.abs(e.clientX-rect.left-(pad+c*dx))>dx*.48||Math.abs(e.clientY-rect.top-(pad+r*dy))>dy*.48)return null;return flipped?[9-r,8-c]:[r,c]}
+canvas.addEventListener('click',e=>{if(gameOver)return;const pos=point(e);if(!pos)return;const [r,c]=pos,p=board[r][c];if(!selected){if(p?.s===turn){selected=pos;draw()}else setStatus('Select a '+turn+' piece.');return}const [sr,sc]=selected;if(sr===r&&sc===c){selected=null;draw();return}if(p?.s===turn){selected=pos;draw();return}if(!move(sr,sc,r,c))setStatus('Illegal move — '+(inCheckAfterAttempt(sr,sc,r,c)?'your General would remain in check.':'that move is not allowed.'));});
+function inCheckAfterAttempt(r,c,nr,nc){const p=board[r][c];if(!p)return false;const b=board.map(row=>row.slice());b[nr][nc]=b[r][c];b[r][c]=null;return inCheck(b,p.s)}
+document.getElementById('restart').addEventListener('click',()=>{reset();setStatus('Red to move. Select a piece, then its destination.')});
+document.getElementById('flip').addEventListener('click',()=>{flipped=!flipped;draw()});
+function reset(){board=initial();turn='red';selected=null;gameOver=false;flipped=false;draw()}
+window.addEventListener('resize',draw);reset();
+})();
+</script></body></html>
