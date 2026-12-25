@@ -15,10 +15,10 @@ header{width:100%;display:flex;align-items:center;justify-content:space-between;
 </style>
 </head>
 <body><main>
-<header><h1>Pocket Vibe · Xiangqi</h1><span class="version">Version 1.0.0</span></header>
+<header><h1>Pocket Vibe · Xiangqi</h1><span class="version">Version 1.1.0</span></header>
 <div id="status" role="status" aria-live="polite">Red to move. Select a piece, then its destination.</div>
 <canvas id="board" aria-label="Xiangqi board. Tap a piece and then a destination."></canvas>
-<div class="controls"><button id="restart" type="button">Restart game</button><button id="flip" type="button">Flip board</button></div>
+<div class="controls"><button id="restart" type="button">Restart game</button><button id="flip" type="button">Flip board</button><button id="tableMode" type="button" aria-pressed="false">Table mode: Off</button></div>
 <p class="hint">Two players · Pass the phone after each move · No network required</p>
 </main>
 <script>
@@ -26,7 +26,7 @@ header{width:100%;display:flex;align-items:center;justify-content:space-between;
 const C=9,R=10,canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
 const names={K:'General',A:'Advisor',B:'Elephant',N:'Horse',R:'Chariot',C:'Cannon',P:'Soldier'};
 const glyph={red:{K:'帥',A:'仕',B:'相',N:'傌',R:'俥',C:'炮',P:'兵'},black:{K:'將',A:'士',B:'象',N:'馬',R:'車',C:'砲',P:'卒'}};
-let board,turn,selected,flipped,gameOver,lastMessage;
+let board,turn,selected,flipped,tableMode,gameOver,lastMessage;
 const inside=(r,c)=>r>=0&&r<R&&c>=0&&c<C;
 const palace=(s,r,c)=>c>=3&&c<=5&&(s==='red'?r>=7&&r<=9:r>=0&&r<=2);
 function piece(s,t){return {s,t}}
@@ -52,25 +52,29 @@ function findKing(b,s){for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(b[r][c]?.s===s
 function attacked(b,r,c,by){for(let x=0;x<R;x++)for(let y=0;y<C;y++){const p=b[x][y];if(p?.s===by&&pseudo(b,x,y).some(([a,z])=>a===r&&z===c))return true}return false}
 function inCheck(b,s){const k=findKing(b,s);if(!k)return true;return attacked(b,k[0],k[1],s==='red'?'black':'red')}
 function legal(b,r,c,nr,nc){const p=b[r][c];if(!p||!pseudo(b,r,c).some(([a,z])=>a===nr&&z===nc))return false;const copy=b.map(row=>row.slice());copy[nr][nc]=copy[r][c];copy[r][c]=null;return !inCheck(copy,p.s)}
-function move(r,c,nr,nc){if(!legal(board,r,c,nr,nc))return false;const p=board[r][c];board[nr][nc]=p;board[r][c]=null;selected=null;const enemy=p.s==='red'?'black':'red';if(!findKing(board,enemy)){gameOver=true;setStatus(p.s==='red'?'Red wins.':'Black wins.');draw();return true}turn=enemy;const check=inCheck(board,turn);setStatus((turn==='red'?'Red':'Black')+' to move.'+(check?' Check!':''));draw();return true}
-function setStatus(s){lastMessage=s;status.textContent=s}
+function hasLegalMove(s){for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(board[r][c]?.s===s)for(const [nr,nc] of pseudo(board,r,c))if(legal(board,r,c,nr,nc))return true;return false}
+function move(r,c,nr,nc){if(!legal(board,r,c,nr,nc))return false;const p=board[r][c];board[nr][nc]=p;board[r][c]=null;selected=null;const enemy=p.s==='red'?'black':'red';if(!findKing(board,enemy)){gameOver=true;setStatus(p.s==='red'?'Red wins.':'Black wins.');draw();return true}turn=enemy;const check=inCheck(board,turn),canMove=hasLegalMove(turn);if(!canMove){gameOver=true;setStatus((p.s==='red'?'Red':'Black')+' wins by '+(check?'checkmate.':'stalemate.'));draw();return true}setStatus((turn==='red'?'Red':'Black')+' to move.'+(check?' Check!':''));draw();return true}
+function setStatus(s){lastMessage=s;status.textContent=(gameOver?'':(turn==='red'?'Red':'Black')+' to move. ')+(s||'')}
+function setTurnStatus(message=''){const who=turn==='red'?'Red':'Black';status.textContent=who+' to move.'+(message?' '+message:'');lastMessage=message}
 function dimensions(){const dpr=Math.max(1,window.devicePixelRatio||1),w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);return [w,h]}
 function draw(){const [w,h]=dimensions(),pad=Math.min(w/10,h/11)*.55,dx=(w-2*pad)/8,dy=(h-2*pad)/9;ctx.clearRect(0,0,w,h);ctx.fillStyle='#f3e6c9';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#765b3d';ctx.lineWidth=1.25;
  for(let i=0;i<9;i++){let x=pad+i*dx;ctx.beginPath();ctx.moveTo(x,pad);ctx.lineTo(x,pad+9*dy);ctx.stroke()}
  for(let i=0;i<10;i++){let y=pad+i*dy;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(pad+8*dx,y);ctx.stroke()}
  for(const r of [0,7])for(const c of [3,5]){ctx.beginPath();ctx.moveTo(pad+c*dx,pad+r*dy);ctx.lineTo(pad+(8-c)*dx,pad+(r===0?2:2)*dy);ctx.stroke()}
- // Palace diagonals
- for(const r of [0,7]){ctx.beginPath();ctx.moveTo(pad+3*dx,pad+r*dy);ctx.lineTo(pad+5*dx,pad+(r===0?2:9)*dy);ctx.moveTo(pad+5*dx,pad+r*dy);ctx.lineTo(pad+3*dx,pad+(r===0?2:9)*dy);ctx.stroke()}
+ // Palace diagonals: strictly within each 3x3 palace.
+ for(const [top,bottom] of [[0,2],[7,9]]){ctx.beginPath();ctx.moveTo(pad+3*dx,pad+top*dy);ctx.lineTo(pad+5*dx,pad+bottom*dy);ctx.moveTo(pad+5*dx,pad+top*dy);ctx.lineTo(pad+3*dx,pad+bottom*dy);ctx.stroke()}
  ctx.fillStyle='#927957';ctx.font=Math.max(10,Math.min(dx*.38,14))+'px serif';ctx.textAlign='center';ctx.fillText('楚 河',pad+2*dx,pad+4.55*dy);ctx.fillText('漢 界',pad+6*dx,pad+4.55*dy);
  const view=(r,c)=>flipped?[9-r,8-c]:[r,c];
- for(let r=0;r<R;r++)for(let c=0;c<C;c++){const [br,bc]=view(r,c),p=board[br][bc],x=pad+c*dx,y=pad+r*dy;if(selected&&selected[0]===br&&selected[1]===bc){ctx.fillStyle='#f4d66d';ctx.beginPath();ctx.arc(x,y,dx*.46,0,Math.PI*2);ctx.fill()}if(p){ctx.fillStyle=p.s==='red'?'#a92722':'#242424';ctx.beginPath();ctx.arc(x,y,dx*.39,0,Math.PI*2);ctx.fillStyle='#fff4df';ctx.fill();ctx.strokeStyle=p.s==='red'?'#a92722':'#242424';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=p.s==='red'?'#a92722':'#242424';ctx.font='bold '+(dx*.48)+'px serif';ctx.textBaseline='middle';ctx.fillText(glyph[p.s][p.t],x,y+1)}}
+ if(selected){for(const [mr,mc] of pseudo(board,selected[0],selected[1]))if(legal(board,selected[0],selected[1],mr,mc)){const [vr,vc]=view(mr,mc),x=pad+vc*dx,y=pad+vr*dy,capture=!!board[mr][mc];ctx.beginPath();ctx.arc(x,y,capture?dx*.19:dx*.12,0,Math.PI*2);ctx.fillStyle=capture?'#c0392b':'#347a43';ctx.fill();}}
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){const [br,bc]=view(r,c),p=board[br][bc],x=pad+c*dx,y=pad+r*dy;if(selected&&selected[0]===br&&selected[1]===bc){ctx.fillStyle='#f4d66d';ctx.beginPath();ctx.arc(x,y,dx*.46,0,Math.PI*2);ctx.fill()}if(p){ctx.beginPath();ctx.arc(x,y,dx*.39,0,Math.PI*2);ctx.fillStyle='#fff4df';ctx.fill();ctx.strokeStyle=p.s==='red'?'#a92722':'#242424';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=p.s==='red'?'#a92722':'#242424';ctx.font='bold '+(dx*.48)+'px serif';ctx.textBaseline='middle';if(tableMode&&p.s==='black'){ctx.save();ctx.translate(x,y+1);ctx.rotate(Math.PI);ctx.fillText(glyph[p.s][p.t],0,0);ctx.restore()}else ctx.fillText(glyph[p.s][p.t],x,y+1)}}
 }
 function point(e){const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height,pad=Math.min(w/10,h/11)*.55,dx=(w-2*pad)/8,dy=(h-2*pad)/9;let c=Math.round((e.clientX-rect.left-pad)/dx),r=Math.round((e.clientY-rect.top-pad)/dy);if(!inside(r,c)||Math.abs(e.clientX-rect.left-(pad+c*dx))>dx*.48||Math.abs(e.clientY-rect.top-(pad+r*dy))>dy*.48)return null;return flipped?[9-r,8-c]:[r,c]}
-canvas.addEventListener('click',e=>{if(gameOver)return;const pos=point(e);if(!pos)return;const [r,c]=pos,p=board[r][c];if(!selected){if(p?.s===turn){selected=pos;draw()}else setStatus('Select a '+turn+' piece.');return}const [sr,sc]=selected;if(sr===r&&sc===c){selected=null;draw();return}if(p?.s===turn){selected=pos;draw();return}if(!move(sr,sc,r,c))setStatus('Illegal move — '+(inCheckAfterAttempt(sr,sc,r,c)?'your General would remain in check.':'that move is not allowed.'));});
+canvas.addEventListener('click',e=>{const pos=point(e);if(!pos)return;setTurnStatus();if(gameOver)return;const [r,c]=pos,p=board[r][c];if(!selected){if(p?.s===turn){selected=pos;draw();setTurnStatus()}else setTurnStatus('Select a '+turn+' piece.');return}const [sr,sc]=selected;if(sr===r&&sc===c){selected=null;draw();setTurnStatus();return}if(p?.s===turn){selected=pos;draw();setTurnStatus();return}if(!move(sr,sc,r,c)){setTurnStatus('Illegal move — '+(inCheckAfterAttempt(sr,sc,r,c)?'your General would remain in check.':'that move is not allowed.'));}});
 function inCheckAfterAttempt(r,c,nr,nc){const p=board[r][c];if(!p)return false;const b=board.map(row=>row.slice());b[nr][nc]=b[r][c];b[r][c]=null;return inCheck(b,p.s)}
 document.getElementById('restart').addEventListener('click',()=>{reset();setStatus('Red to move. Select a piece, then its destination.')});
 document.getElementById('flip').addEventListener('click',()=>{flipped=!flipped;draw()});
-function reset(){board=initial();turn='red';selected=null;gameOver=false;flipped=false;draw()}
+document.getElementById('tableMode').addEventListener('click',e=>{tableMode=!tableMode;e.currentTarget.textContent='Table mode: '+(tableMode?'On':'Off');e.currentTarget.setAttribute('aria-pressed',String(tableMode));draw()});
+function reset(){board=initial();turn='red';selected=null;gameOver=false;flipped=false;tableMode=false;const b=document.getElementById('tableMode');if(b){b.textContent='Table mode: Off';b.setAttribute('aria-pressed','false')}draw();setTurnStatus()}
 window.addEventListener('resize',draw);reset();
 })();
 </script></body></html>
