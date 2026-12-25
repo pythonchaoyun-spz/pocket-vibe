@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f3ee">
+<title>Pocket Vibe — Tic-tac-toe</title>
+<style>
+:root{color-scheme:light;--ink:#242522;--muted:#686b63;--paper:#f5f3ee;--panel:#fffefa;--line:#d8d7cf;--accent:#315d50;--x:#315d50;--o:#b65b3f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(100%,440px)}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+.eyebrow{font-size:.75rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-size:clamp(1.8rem,7vw,2.5rem);line-height:1.1;margin:5px 0 0;letter-spacing:-.04em}
+.version{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.75rem;color:var(--muted);background:var(--panel)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,5vw,26px);box-shadow:0 10px 30px #2425220a}
+.status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.status-label{font-weight:650;font-size:1.05rem}
+.turn-pill{border-radius:999px;padding:5px 12px;font-weight:750;background:#e7eee9;color:var(--x)}
+.turn-pill.o{background:#f6e9e3;color:var(--o)}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;aspect-ratio:1}
+.cell{border:1px solid var(--line);border-radius:15px;background:#f8f7f2;display:grid;place-items:center;font:750 clamp(2.6rem,14vw,4.2rem)/1 system-ui;cursor:pointer;min-width:0;transition:background .12s,border-color .12s}
+.cell:hover:not(:disabled){background:#efeee7;border-color:#a8aa9f}
+.cell:focus-visible,.restart:focus-visible{outline:3px solid #6d9d8b;outline-offset:3px}
+.cell:disabled{cursor:default;opacity:1}
+.cell.x{color:var(--x)}.cell.o{color:var(--o)}
+.cell.winner{background:#e7eee9;border-color:#8eaa9d}
+.actions{display:flex;justify-content:center;margin-top:20px}
+.restart{border:0;border-radius:999px;background:var(--ink);color:white;padding:12px 22px;font:650 1rem system-ui;cursor:pointer}
+.restart:hover{background:#41443e}
+.help{color:var(--muted);font-size:.88rem;text-align:center;margin:16px 0 0}
+footer{color:var(--muted);font-size:.78rem;text-align:center;margin-top:16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">Pocket Vibe · two players</div><h1>Tic-tac-toe</h1></div><span class="version">Version 1.0.0</span></header>
+<section class="panel" aria-label="Tic-tac-toe game">
+<div class="status" aria-live="polite" aria-atomic="true"><span class="status-label" id="status">X goes first</span><span class="turn-pill" id="turn">X turn</span></div>
+<div class="board" id="board" role="group" aria-label="3 by 3 game board">
+<button class="cell" type="button" data-cell="0" aria-label="Row 1, column 1, empty"></button>
+<button class="cell" type="button" data-cell="1" aria-label="Row 1, column 2, empty"></button>
+<button class="cell" type="button" data-cell="2" aria-label="Row 1, column 3, empty"></button>
+<button class="cell" type="button" data-cell="3" aria-label="Row 2, column 1, empty"></button>
+<button class="cell" type="button" data-cell="4" aria-label="Row 2, column 2, empty"></button>
+<button class="cell" type="button" data-cell="5" aria-label="Row 2, column 3, empty"></button>
+<button class="cell" type="button" data-cell="6" aria-label="Row 3, column 1, empty"></button>
+<button class="cell" type="button" data-cell="7" aria-label="Row 3, column 2, empty"></button>
+<button class="cell" type="button" data-cell="8" aria-label="Row 3, column 3, empty"></button>
+</div>
+<div class="actions"><button class="restart" id="restart" type="button">Restart game</button></div>
+<p class="help">Take turns on the same device. Three in a row wins.</p>
+</section>
+<footer>Offline-ready · No account · No network requests</footer>
+</main>
+<script>
+(() => {
+  "use strict";
+  const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const cells = Array.from(document.querySelectorAll("[data-cell]"));
+  const status = document.getElementById("status");
+  const turn = document.getElementById("turn");
+  const restart = document.getElementById("restart");
+  let board = Array(9).fill("");
+  let current = "X";
+  let finished = false;
+
+  function winningLine() {
+    return WIN_LINES.find(([a,b,c]) => board[a] && board[a] === board[b] && board[a] === board[c]) || null;
+  }
+  function render() {
+    const line = winningLine();
+    cells.forEach((cell, i) => {
+      const value = board[i];
+      cell.textContent = value;
+      cell.className = "cell" + (value ? " " + value.toLowerCase() : "") + (line && line.includes(i) ? " winner" : "");
+      cell.disabled = finished || Boolean(value);
+      cell.setAttribute("aria-label", `Row ${Math.floor(i/3)+1}, column ${i%3+1}, ${value || "empty"}`);
+    });
+    if (line) {
+      status.textContent = current + " wins!";
+      turn.textContent = "Game over";
+      turn.className = "turn-pill";
+    } else if (finished) {
+      status.textContent = "It's a draw!";
+      turn.textContent = "Game over";
+      turn.className = "turn-pill";
+    } else {
+      status.textContent = current + "'s turn";
+      turn.textContent = current + " turn";
+      turn.className = "turn-pill" + (current === "O" ? " o" : "");
+    }
+  }
+  function play(index) {
+    if (finished || board[index]) return false;
+    board[index] = current;
+    const line = winningLine();
+    if (line || board.every(Boolean)) finished = true;
+    else current = current === "X" ? "O" : "X";
+    render();
+    return true;
+  }
+  function reset() {
+    board = Array(9).fill("");
+    current = "X";
+    finished = false;
+    render();
+  }
+  cells.forEach((cell, i) => cell.addEventListener("click", () => play(i)));
+  restart.addEventListener("click", reset);
+  render();
+})();
+</script>
+</body>
+</html>
