@@ -10,7 +10,7 @@ main{width:min(100%,620px);padding:12px;display:flex;flex-direction:column;align
 header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:1.2rem;margin:0}.version{font-size:.78rem;color:#62594e}
 #status{width:100%;min-height:2.7em;padding:9px 12px;border:1px solid #b9a98e;border-radius:9px;background:#fffaf0;font-weight:600}
 #board{width:min(100%,560px);aspect-ratio:8/9;display:block;touch-action:manipulation;background:var(--paper);border:2px solid var(--line);border-radius:5px}
-.controls{display:flex;gap:10px;width:100%;justify-content:center}button{font:inherit;padding:10px 18px;border:1px solid #76634b;border-radius:8px;background:#fffaf0;color:var(--ink)}button:focus-visible{outline:3px solid #2765b3;outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;width:100%;justify-content:center}button{font:inherit;padding:10px 18px;border:1px solid #76634b;border-radius:8px;background:#fffaf0;color:var(--ink)}button:focus-visible{outline:3px solid #2765b3;outline-offset:2px}
 .hint{font-size:.82rem;color:#62594e;text-align:center;margin:0}
 </style>
 </head>
@@ -19,7 +19,7 @@ header{width:100%;display:flex;align-items:center;justify-content:space-between;
 <div id="status" role="status" aria-live="polite">Red to move. Select a piece, then its destination.</div>
 <canvas id="board" aria-label="Xiangqi board. Tap a piece and then a destination."></canvas>
 <div class="controls"><button id="restart" type="button">Restart game</button><button id="flip" type="button">Flip board</button><button id="tableMode" type="button" aria-pressed="false">Table mode: Off</button></div>
-<p class="hint">Two players · Pass the phone after each move · No network required</p>
+<p class="hint">Two players · Pass the phone, or enable Table mode for face-to-face play · No network required</p>
 </main>
 <script>
 (()=>{'use strict';
