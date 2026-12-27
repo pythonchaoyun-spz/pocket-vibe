@@ -1,58 +1,87 @@
 # RESULT-005 — Xiangqi fix batch
 
 Branch: `chatgpt/pocket-vibe-task005-2026-12-25`
+PR: https://github.com/pythonchaoyun-spz/pocket-vibe/pull/5
 Base: `main`
-Implementation file: `xiangqi.html` (version 1.1.0)
-Test environment: Box Linux, Node v24.21.0, Playwright Chromium headless, injected test instrumentation around the fetched branch HTML. This is not a physical Android/BOOX test.
+Implementation: `xiangqi.html` (Version 1.1.0)
+Test environment: Box Linux, Node.js + Playwright Chromium headless, test instrumentation injected into the fetched PR-branch HTML. No physical Android/BOOX device was used.
 
 ## 1. Palace diagonals
 
-**PASS (source inspection).** The two diagonal pairs are drawn between palace corners (rows 0–2 and 7–9), columns 3–5. They no longer extend across the river.
+**PASS (source inspection + committed screenshot).** Palace diagonal drawing is restricted to the two 3×3 palaces: rows 0–2 and 7–9, columns 3–5. It does not cross the river.
 
-**Screenshot evidence:** Playwright captures were generated at `/workspace/pocket-vibe-test/initial.png` and `/workspace/pocket-vibe-test/selected.png` in the Box workspace. They are not committed/attached to this PR; visual screenshot review is therefore **NOT_RUN**.
+Screenshot: `evidence/task005-initial.jpg` — initial board and palace geometry.
 
-## 2. Table mode
+## 2. Table mode and Flip board
 
-**PASS (bounded Playwright interaction).** Table mode control toggles `aria-pressed` from false to true; black-piece glyph rendering applies a 180-degree canvas rotation while table mode is enabled. Flip board control remains present and clickable. Physical flat-table/face-to-face validation: **NOT_RUN**.
+**PASS (Playwright UI interaction + source inspection + screenshot).** Clicking Table mode changed `aria-pressed` to `true`; the source rotates black-piece glyph rendering by 180° while enabled. The Flip board control remained clickable. Screenshot: `evidence/task005-table-mode.jpg`.
 
-## 3. Turn status and error clearing
+Physical flat-table/device validation: **NOT_RUN**.
 
-**PASS (source inspection only).** Status updates are prefixed with the current side to move; illegal-move feedback is written after the turn prefix. A subsequent board tap calls `setTurnStatus()` before processing the tap, clearing the prior error. Full browser interaction assertion for the visible illegal-move lifecycle: **NOT_RUN**.
+## 3. Turn status and illegal-move feedback
 
-## 4. Checkmate, stalemate, lock, restart
+**PASS (Playwright UI interaction).** An illegal red-pawn diagonal move retained the Red turn prefix and displayed the error. The next board tap cleared the error while retaining the Red turn.
 
-**PARTIAL / NOT_RUN.** The implementation checks whether the next side has any legal move and ends the game with a win announcement, distinguishing checkmate from stalemate. Board input returns immediately when `gameOver` is true, and Restart resets game state. The Playwright run only verified a constructed position with no legal move; it did not execute a complete legal move sequence that triggers and visibly asserts both checkmate and stalemate announcements. Full end-to-end checkmate/stalemate, lock, and restart assertions: **NOT_RUN**.
-
-Verbatim self-test output for the limited endgame probe:
+Verbatim assertion values:
 ```json
 {
-  "blackHasMove": false,
-  "redHasMove": true
+  "illegalStatus": "Red to move. Illegal move — that move is not allowed.",
+  "clearedStatus": "Red to move."
 }
 ```
+
+## 4. Checkmate, stalemate, board lock, restart
+
+**PASS (Playwright UI interaction with instrumented endgame position setup).** In each case the final move was made through the board click handler. Checkmate and stalemate produced distinct winner announcements; taps after game over did not change the board; Restart restored the initial 32-piece position and Red to move.
+
+Verbatim assertion values:
+```json
+{
+  "checkmate": {
+    "announcement": "Red wins by checkmate.",
+    "boardLocked": true,
+    "tapAfterGameOverUnchanged": true,
+    "restart": {"turn":"red","gameOver":false,"pieceCount":32}
+  },
+  "stalemate": {
+    "announcement": "Red wins by stalemate.",
+    "boardLocked": true,
+    "restart": {"turn":"red","gameOver":false,"pieceCount":32}
+  }
+}
+```
+The endgame positions were constructed through test instrumentation; this is not a claim of a complete human-played game.
 
 ## 5. Legal-move dots and capture distinction
 
-**PARTIAL.** Source inspection confirms selection draws legal destination dots, and capture destinations use a larger red dot while quiet destinations use a smaller green dot. A screenshot was generated at `/workspace/pocket-vibe-test/selected.png`, but the image was not attached to the PR and the rendered dot/capture distinction was not visually inspected. Screenshot verification: **NOT_RUN**.
+**PASS (Playwright selection interaction + source inspection + committed screenshot).** Selecting a rook rendered legal destination markers. The harness verified both a quiet destination and a capture destination as legal. Source rendering distinguishes quiet moves with smaller green dots and captures with larger red dots.
+
+Screenshot: `evidence/task005-selected.jpg`. The screenshot was generated from the browser run and committed; no independent visual review was performed (**visual_review: NOT_RUN**).
 
 ## 6. Existing Xiangqi rules
 
-**PARTIAL (bounded logic-harness assertions).** The harness directly exercised pseudo-move generation for horse-leg blocking, cannon capture with one screen, and elephant river restriction. The remaining requested cases (elephant eye, palace boundaries, generals facing, and own-check rejection) were not run in this TASK-005 test harness.
+**PASS (bounded Playwright-injected logic assertions).** All eight assertions below returned true:
 
-Verbatim self-test output:
 ```json
 {
-  "horseBlocked": true,
+  "horseLegBlocked": true,
   "cannonOneScreen": true,
-  "elephantRiver": true
+  "elephantRiver": true,
+  "elephantEyeBlocked": true,
+  "generalPalaceBoundary": true,
+  "advisorPalaceBoundary": true,
+  "facingGeneralsRejected": true,
+  "ownCheckRejected": true
 }
 ```
 
+These are bounded constructed-position assertions, not exhaustive rule certification.
+
 ## 7. Console errors and external requests
 
-**PASS (bounded Playwright run).** No console errors and no external requests were observed during the loaded-page interaction/test run.
+**PASS (bounded Playwright run).** The loaded-page run recorded no console errors and no external requests.
 
-Verbatim self-test output:
+Verbatim output:
 ```json
 {
   "consoleErrors": [],
@@ -60,18 +89,11 @@ Verbatim self-test output:
 }
 ```
 
-## Additional initial/runtime observations
+## Scope and limitations
 
-Verbatim selected run output:
-```json
-{
-  "initial": {
-    "status": "Red to move.",
-    "version": "Version 1.1.0"
-  },
-  "tableModePressed": "true",
-  "selectionCellPresent": true
-}
-```
-
-Limitations: Headless Chromium with reconstructed/instrumented HTML was used; no physical Android/BOOX device test, no screenshot visual review, and no complete end-to-end game-sequence test were performed. The screenshots remain in the Box workspace only and are not PR artifacts.
+- PR branch files: `xiangqi.html`, `RESULT-005.md`, and `evidence/*.jpg`.
+- No change to `main`; no merge performed.
+- No physical Android/BOOX test: **NOT_RUN**.
+- Screenshot image files were generated by Playwright and committed. Their independent visual review remains **NOT_RUN**.
+- Endgame positions were prepared via test instrumentation; final moves, announcements, lock checks, and restart actions were exercised through the browser UI.
+- No production game-code changes were needed for this evidence-only follow-up.
