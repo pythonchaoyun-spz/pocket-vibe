@@ -46,6 +46,7 @@ Verbatim assertion values:
   "stalemate": {
     "announcement": "Red wins by stalemate.",
     "boardLocked": true,
+    "tapAfterGameOverUnchanged": true,
     "restart": {"turn":"red","gameOver":false,"pieceCount":32}
   }
 }
